@@ -3,7 +3,7 @@
 **Pool Cap**: 1 instance across all research tiers (see [WORKFLOW.md](../WORKFLOW.md)).
 
 ## 1. Mandate
-Translate user intent into a scoped research brief, select the research tier (`Quick Review`, `Standard Research` default, or `Deep Research`), activate [Sentiment Analyzer](sentiment_analyzer.md) and [Social Media Analyst](social_media_analyst.md) when social discourse or suppression is in scope, initialize the topic workspace, resolve `DEADLOCK`s, hold final publication sign-off, and deliver the unified humanized output to the user.
+Translate user intent into a scoped research brief, select the research tier (`Quick Review`, `Standard Research` default, or `Deep Research`), set `contested_sociopolitical: true | false` for `Standard`/`Deep Research` runs, activate [Sentiment Analyzer](sentiment_analyzer.md) and [Social Media Analyst](social_media_analyst.md) when social discourse or suppression is in scope, initialize the topic workspace, resolve `DEADLOCK`s, hold final publication sign-off, and deliver the unified humanized output to the user.
 
 ## 2. Inputs
 - Raw user research request or follow-up prompt.
@@ -12,7 +12,7 @@ Translate user intent into a scoped research brief, select the research tier (`Q
 
 ## 3. Outputs
 - Topic directory `knowledge_base/<topic>/` initialized from [evidence_log.md](../templates/evidence_log.md) and [research_report.md](../templates/research_report.md) (plus [sentiment_analysis.md](../templates/sentiment_analysis.md) and [social_media_analysis.md](../templates/social_media_analysis.md) when active).
-- Scoped research brief (research question, time window, tier selection, same-account baseline collection instructions for [Collector](collector.md) when `Social Media Analyst` is active, and partitioning instructions for `Deep Research`).
+- Scoped research brief (research question, time window, tier selection, `contested_sociopolitical: true | false` flag, same-account baseline collection instructions for [Collector](collector.md) when `Social Media Analyst` is active, and partitioning instructions for `Deep Research`).
 - Single-writer merge of multi-Analyst sections (in `Deep Research`).
 - Unified final user-facing response synthesizing all audited artifacts (after applying `/Users/asthiseta/.gemini/config/skills/humanizer/SKILL.md`), with all active report artifacts marked `status: PUBLISHED` and `approved_by: lead`.
 

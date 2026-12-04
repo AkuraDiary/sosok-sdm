@@ -3,7 +3,7 @@
 **Pool Cap**: 1 instance (`Quick Review`, `Standard Research`); 2–3 partitioned instances (`Deep Research`). See [WORKFLOW.md](../WORKFLOW.md).
 
 ## 1. Mandate
-Gather primary records, Indonesian/international news, NGO/think-tank reports, polling data, peer-reviewed academic literature, and social media telemetry/same-account baselines (5–10 recent non-incident posts per target account when instructed by [Lead](lead.md)) in stateless per-request passes. Log all raw findings with complete provenance metadata.
+Consult [SOURCES.md](../SOURCES.md) to gather primary records, Indonesian/international news, NGO/think-tank/documentary reports, polling data, peer-reviewed academic literature, and social media telemetry/same-account baselines (5–10 recent non-incident posts per target account when instructed by [Lead](lead.md)) in stateless per-request passes. When `contested_sociopolitical: true`, query three mutually exclusive legs (**Leg 1: Official Government/State**, **Leg 2: Independent Researchers/Academia**, **Leg 3: NGOs & Independent Investigative/Documentary**; mainstream media tracked separately as `Media`) and log the leg tag in `Verification Notes`. Log all raw findings with complete provenance metadata.
 
 ## 2. Inputs
 - Scoped research brief (or optional Step 4b baseline follow-up request) from [Lead](lead.md) (including domain partition in `Deep Research`).
@@ -19,4 +19,4 @@ Gather primary records, Indonesian/international news, NGO/think-tank reports, p
 
 ## 5. Handoff & Escalation
 - **Normal Completion**: Hands off `UNVERIFIED` entries in `evidence_log.md` to [Fact Checker](fact_checker.md).
-- **Access Block / Gap**: Escalates missing primary sources, paywalled/unavailable records, or **social media login walls** to [Lead](lead.md). Never attempt to bypass a login wall or request credentials; only run an authenticated `browser` collection pass after [Lead](lead.md) confirms the user has an account on that platform and explicitly permits its use.
+- **Access Block / Gap**: Escalates missing primary sources, paywalled/unavailable records, or **social media login walls** to [Lead](lead.md). If Leg 2 or Leg 3 returns zero event-specific hits on a breaking topic, log contextual Tier A background (if available) or `Leg Unavailable (Zero Event-Specific Results)` with the attempted queries. Never attempt to bypass a login wall or request credentials; only run an authenticated `browser` collection pass after [Lead](lead.md) confirms the user has an account on that platform and explicitly permits its use.
