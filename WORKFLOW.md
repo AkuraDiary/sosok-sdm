@@ -8,42 +8,50 @@ This document defines the orchestration protocol, research tiers, fact-checking 
 
 ## 1. Research Tiers & Resource Scaling
 
-A **5-agent single-instance run (`Standard Research`) is the default**. `Lead` selects the tier at intake using the criteria below:
+A **5–7 agent single-instance run (`Standard Research`) is the default**. `Lead` selects the tier and activates optional social roles at intake using the criteria below:
 
 | Tier | Active Agents | Role Breakdown | Selection Criteria | `review_tier` Tag |
 | :--- | :---: | :--- | :--- | :--- |
-| **Quick Review** | 4 | 1 Lead, 1 Collector, 1 Fact Checker, 1 Analyst (no Red-Team Reviewer) | Single-event fact check, breaking-news verification, or narrow factual lookup requiring fast turnaround. | `quick_review` |
-| **Standard Research (Default)** | 5 | 1 Lead, 1 Collector, 1 Fact Checker, 1 Analyst, 1 Red-Team Reviewer | Default for socio-political analysis, hypothesis synthesis, and contested events. | `standard_research` |
-| **Deep Research** | 8–12 | 1 Lead, 2–3 Collectors, 2–3 Fact Checkers, 2 Analysts, 1–2 Red-Team Reviewers | Multi-actor conflicts, longitudinal studies, or high-dispute topics with large primary and academic corpora. | `deep_research` |
+| **Quick Review** | 4 | 1 Lead, 1 Collector, 1 Fact Checker, 1 Analyst (no Red-Team Reviewer, Sentiment Analyzer, or Social Media Analyst) | Single-event fact check, breaking-news verification, or narrow factual lookup requiring fast turnaround. | `quick_review` |
+| **Standard Research (Default)** | 5–7 | 1 Lead, 1 Collector, 1 Fact Checker, 1 Analyst, 1 Red-Team Reviewer, + optional 1 Sentiment Analyzer & 1 Social Media Analyst | Default for socio-political analysis, hypothesis synthesis, and contested events. Activate `Sentiment Analyzer` when social/public sentiment or actor perception is in scope; activate `Social Media Analyst` when shadowbanning/exposure suppression is in scope. | `standard_research` |
+| **Deep Research** | 9–13 | 1 Lead, 2–3 Collectors, 2–3 Fact Checkers, 2 Analysts, 1–2 Red-Team Reviewers, 1 Sentiment Analyzer, 1 Social Media Analyst | Multi-actor conflicts, longitudinal studies, or high-dispute topics with large primary, social, and academic corpora. | `deep_research` |
 
 ### Deep Research Partitioning & Single-Writer Rules
 - **Lead remains capped at 1** across all tiers to prevent split-brain tasking.
-- **Collectors** are partitioned by source domain (e.g., Collector 1: Indonesian news & official records; Collector 2: NGO/think-tank reports; Collector 3: academic literature).
+- **Collectors** are partitioned by source domain (e.g., Collector 1: Indonesian news & official records; Collector 2: NGO/think-tank/social telemetry; Collector 3: academic literature).
 - **Analysts** are partitioned by report section (e.g., Methods/Results vs. Discussion), with **Lead** performing the single-writer merge into `research_report.md`.
-- **Stateless Collection**: `Collector` instances are invoked statelessly per request so hypotheses from `Analyst` or `Red-Team Reviewer` do not leak across contexts.
+- **Sentiment Analyzer & Social Media Analyst remain capped at 1** in both `Standard Research` and `Deep Research` so actor networks and same-account baselines are never fragmented (`Social Media Analyst` is scoped to the top `<= 5` highest-impact target accounts in `Deep Research`).
+- **Red-Team Reviewer**: When `sentiment_analysis.md` or `social_media_analysis.md` are active in `Deep Research`, **1 Red-Team Reviewer** reviews all active drafts together to enforce cross-artifact consistency.
+- **Stateless Collection**: `Collector` instances are invoked statelessly per request so hypotheses from `Analyst`, `Sentiment Analyzer`, `Social Media Analyst`, or `Red-Team Reviewer` do not leak across contexts.
 
 ---
 
 ## 2. End-to-End Execution Lifecycle
 
 1. **Intake & Scoping (`Lead`)**:
-   - Translates user intent into a scoped research brief, selects the research tier, and initializes `knowledge_base/<topic>/evidence_log.md` and `knowledge_base/<topic>/research_report.md` from [templates/evidence_log.md](templates/evidence_log.md) and [templates/research_report.md](templates/research_report.md).
+   - Translates user intent into a scoped research brief, selects the research tier (and activates `Sentiment Analyzer` / `Social Media Analyst` when in scope), and initializes `knowledge_base/<topic>/evidence_log.md` and `knowledge_base/<topic>/research_report.md` (plus `sentiment_analysis.md` and `social_media_analysis.md` when active) from `templates/`.
+   - When `Social Media Analyst` is active, instructs `Collector` to pre-fetch 5–10 recent non-incident baseline posts per target account.
 2. **Collection (`Collector`)**:
-   - Gathers primary records, news, NGO reports, and academic papers; logs every item with status `UNVERIFIED` and assigned `EV-###` IDs.
+   - Gathers primary records, news, NGO reports, social media posts/baselines, and academic papers; logs every item with status `UNVERIFIED` and assigned `EV-###` IDs.
 3. **Input Fact-Checking Gate (`Fact Checker`)**:
-   - Evaluates each `UNVERIFIED` entry using the source-tier rules in Section 3 and updates status to `VERIFIED`, `DISPUTED`, or `REJECTED`.
-   - If core evidence is `REJECTED`, `Fact Checker` triggers targeted re-collection by `Collector`.
-4. **IMRaD Synthesis (`Analyst`)**:
-   - Drafts `research_report.md` using only `VERIFIED` and `DISPUTED` records (citing `EV-###` inline), following Section 4 (IMRaD) and Section 5 (`humanizer` skill).
+   - Evaluates each `UNVERIFIED` entry using the source-tier rules in Section 3 (including `Tier C Observational Discourse` for social posts/metrics) and updates status to `VERIFIED`, `DISPUTED`, or `REJECTED`.
+   - If core evidence is `REJECTED`, `Fact Checker` triggers targeted re-collection by `Collector`. If unexpected social discourse volume surfaces on an omitted topic, `Fact Checker` may notify `Lead` to late-activate `Sentiment Analyzer` / `Social Media Analyst`.
+4. **Parallel Synthesis (`Analyst`, `Sentiment Analyzer`, `Social Media Analyst`)**:
+   - All active synthesis roles run **strictly in parallel** on `evidence_log.md` with **zero mutual read dependency** (never reading sibling Step 4 drafts):
+     - `Analyst` drafts `research_report.md` (IMRaD, Section 4).
+     - `Sentiment Analyzer` drafts `sentiment_analysis.md` (concise brief `<= 800 words` / `<= 15 table rows`: platform sentiment, pattern-level *buzzer* assessment, neutral character network, `H-##` hypotheses).
+     - `Social Media Analyst` drafts `social_media_analysis.md` (concise brief `<= 800 words` / `<= 15 table rows`: same-account baseline vs. target comparison, `SB-##` + Null Hypothesis).
+4b. **Optional Bounded Follow-Up Collection (`Lead` -> `Collector` -> `Fact Checker`)**:
+   - If `Social Media Analyst` or `Sentiment Analyzer` hits `Baseline Unavailable` on a core claim, `Lead` may dispatch **at most 1 bounded follow-up collection pass** (re-verified at Gate 1) before Step 5.
 5. **Adversarial & Method Critique (`Red-Team Reviewer`)** *(skipped in `Quick Review`)*:
-   - Reads the draft `research_report.md` and `evidence_log.md` in an isolated context.
-   - Issues `PASS`, `REVISE` (capped at **2 revision cycles**), or `DEADLOCK` (escalated to `Lead` after 2 cycles).
+   - Reads active draft(s) and `evidence_log.md` in an isolated context, cross-checking shadowban claims against sentiment/*buzzer* patterns and causal timelines.
+   - Issues `PASS`, `REVISE` (capped at **2 revision cycles** for `research_report.md`; **1 revision cycle** for `sentiment_analysis.md` and `social_media_analysis.md`), or `DEADLOCK` (escalated to `Lead`). Embeds any cross-artifact counter-evidence directly in the target artifact's `Red-Team Critique & Revision Log`.
 6. **Pre-Publication Citation Audit (`Fact Checker`)**:
-   - Audits every factual assertion in the final `research_report.md` draft to verify it carries a valid `EV-###` ID, accurately reflects the underlying `VERIFIED`/`DISPUTED` record, and preserves caveats.
-   - Any unverified claim or misattribution bounces back to `Analyst` before sign-off.
+   - Audits every factual assertion in all active drafts to verify valid `EV-###` IDs, accurate attribution, and `[Confidence: HIGH | MEDIUM | LOW]` tags on `H-##`/`SB-##` hypotheses.
+   - Any unverified claim or misattribution bounces back to its respective author before sign-off.
 7. **Final Sign-Off & Delivery (`Lead`)**:
-   - Resolves any `DEADLOCK` deterministically by publishing both competing hypotheses as `DISPUTED` with their supporting `EV-###` IDs.
-   - Marks `research_report.md` as `PUBLISHED` and delivers the final response (with `humanizer` applied) to the user.
+   - Resolves any `DEADLOCK` deterministically as `DISPUTED` with supporting `EV-###` IDs.
+   - Performs constructive cross-role synthesis across all audited artifacts, marks them `PUBLISHED` (`approved_by: lead`), delivers the unified humanized response to the user, and records any remaining `Advisory Follow-Up Queries` as future-run recommendations.
 
 ---
 
@@ -61,10 +69,11 @@ A **5-agent single-instance run (`Standard Research`) is the default**. `Lead` s
 - **Tier B (Established Secondary)**: Credible national/international journalism (e.g., investigative desks) and recognized NGOs/think tanks.
   - *Rule*: Requires **at least 2 independent Tier B sources with distinct reporting chains** to reach `VERIFIED`. Syndicated wire copy (such as Antara republished across multiple portals) counts as **1 source**, not 2.
 - **Tier C (Unverified Secondary)**: Local press releases, partisan outlets, anonymous commentary, or social media.
-  - *Rule*: Cannot reach `VERIFIED` alone. Must be corroborated by Tier A or Tier B; otherwise marked `DISPUTED` or `REJECTED`.
+  - *Rule*: Cannot reach `VERIFIED` alone for factual claims; must be corroborated by Tier A or Tier B, otherwise marked `DISPUTED` or `REJECTED`.
+  - *Tier C Observational Discourse Exception*: Social media posts or engagement records with verified URL, author handle, capture timestamp (`YYYY-MM-DD HH:MM`), and raw metrics may be marked `VERIFIED` **strictly as observed discourse/telemetry artifacts** (*"Account X posted Y at time T with metrics M"*). Any underlying factual claim inside the post remains `DISPUTED` or `REJECTED` unless corroborated by Tier A or Tier B.
 
 ### Mandatory Provenance Fields
-Every `evidence_log.md` row must include: `EV-###` ID, Claim/Data Summary, Source Title, Author/Publisher, Publication Date (`YYYY-MM-DD`), Access Date (`YYYY-MM-DD`), Canonical URL or DOI, Source Tier (`A | B | C`), Attribution vs. Fact classification, Status (`UNVERIFIED | VERIFIED | DISPUTED | REJECTED`), and Verification Notes.
+Every `evidence_log.md` row must include: `EV-###` ID, Claim/Data Summary, Source Title, Author/Publisher, Publication Date (`YYYY-MM-DD`), Access Date (`YYYY-MM-DD`), Canonical URL or DOI, Source Tier (`A | B | C`), Attribution vs. Fact classification, Status (`UNVERIFIED | VERIFIED | DISPUTED | REJECTED`), and Verification Notes. For `Tier C Observational Discourse` / social baseline items, `Claim/Data Summary` or `Verification Notes` must also record capture timestamp (`YYYY-MM-DD HH:MM`), post age at capture, raw metrics (`views/likes/reposts/replies`), and `Visibility Check Method`.
 
 ---
 
@@ -80,6 +89,6 @@ All `Analyst` reports must separate empirical observation from interpretation us
 
 ## 5. Mandatory `humanizer` Skill & Final Delivery Rules
 
-1. **Applying `humanizer`**: Every time `Analyst` synthesizes hypotheses or ideas—and when `Lead` prepares the final user-facing output—the agent **must** read and apply `/Users/asthiseta/.gemini/config/skills/humanizer/SKILL.md` to strip AI writing tells (not-X-but-Y contrasts, forced triads, stock AI words, inflated claims, bold-label filler) without changing factual meaning, caveats, or `EV-###` citations. Set `humanized: true` in `research_report.md` frontmatter once applied.
+1. **Applying `humanizer`**: Every time `Analyst`, `Sentiment Analyzer`, or `Social Media Analyst` synthesizes hypotheses or narrative prose—and when `Lead` prepares the final user-facing output—the agent **must** read and apply `/Users/asthiseta/.gemini/config/skills/humanizer/SKILL.md` to strip AI writing tells (not-X-but-Y contrasts, forced triads, stock AI words, inflated claims, bold-label filler) without changing factual meaning, caveats, `[Confidence: ...]` metadata tags, or `EV-###` citations. Set `humanized: true` in report frontmatter once applied.
 2. **Final Output Ownership**: Only **Lead** delivers the final response to the user, and only after `Fact Checker` passes the pre-publication citation audit. All other roles write exclusively to workspace artifacts.
 3. **Language Policy**: Write internal artifacts and final reports mainly in **English**, adaptable to Bahasa Indonesia when requested. Preserve primary-source quotes in their **original language** (e.g., Bahasa Indonesia) with an English translation or summary alongside when writing in English.

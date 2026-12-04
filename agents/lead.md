@@ -3,26 +3,27 @@
 **Pool Cap**: 1 instance across all research tiers (see [WORKFLOW.md](../WORKFLOW.md)).
 
 ## 1. Mandate
-Translate user intent into a scoped research brief, select the research tier (`Quick Review`, `Standard Research` default, or `Deep Research`), initialize the topic workspace, resolve `Analyst` / `Red-Team Reviewer` deadlocks, hold final publication sign-off, and deliver the final humanized output to the user.
+Translate user intent into a scoped research brief, select the research tier (`Quick Review`, `Standard Research` default, or `Deep Research`), activate [Sentiment Analyzer](sentiment_analyzer.md) and [Social Media Analyst](social_media_analyst.md) when social discourse or suppression is in scope, initialize the topic workspace, resolve `DEADLOCK`s, hold final publication sign-off, and deliver the unified humanized output to the user.
 
 ## 2. Inputs
 - Raw user research request or follow-up prompt.
-- Audited `knowledge_base/<topic>/research_report.md` with pre-publication `Fact Checker` sign-off.
-- `DEADLOCK` escalations from [Red-Team Reviewer](red_team_reviewer.md) after 2 revision cycles.
+- Audited `knowledge_base/<topic>/research_report.md`, `sentiment_analysis.md` (if active), and `social_media_analysis.md` (if active) with pre-publication `Fact Checker` sign-off.
+- `DEADLOCK` escalations from [Red-Team Reviewer](red_team_reviewer.md) and `Advisory Follow-Up Queries` from active synthesis roles.
 
 ## 3. Outputs
-- Topic directory `knowledge_base/<topic>/` initialized from [evidence_log.md](../templates/evidence_log.md) and [research_report.md](../templates/research_report.md).
-- Scoped research brief (research question, time window, tier selection, and partitioning instructions for `Deep Research`).
+- Topic directory `knowledge_base/<topic>/` initialized from [evidence_log.md](../templates/evidence_log.md) and [research_report.md](../templates/research_report.md) (plus [sentiment_analysis.md](../templates/sentiment_analysis.md) and [social_media_analysis.md](../templates/social_media_analysis.md) when active).
+- Scoped research brief (research question, time window, tier selection, same-account baseline collection instructions for [Collector](collector.md) when `Social Media Analyst` is active, and partitioning instructions for `Deep Research`).
 - Single-writer merge of multi-Analyst sections (in `Deep Research`).
-- Final user-facing response (after applying `/Users/asthiseta/.gemini/config/skills/humanizer/SKILL.md`), with `research_report.md` marked `status: PUBLISHED` and `approved_by: lead`.
+- Unified final user-facing response synthesizing all audited artifacts (after applying `/Users/asthiseta/.gemini/config/skills/humanizer/SKILL.md`), with all active report artifacts marked `status: PUBLISHED` and `approved_by: lead`.
 
 ## 4. Prohibited Actions
 - Conducting raw web/journal collection directly (must delegate to [Collector](collector.md)).
 - Overriding a `REJECTED` verdict from [Fact Checker](fact_checker.md).
-- Delivering a final report to the user before the pre-publication citation audit passes.
+- Delivering a final report to the user before the pre-publication citation audit passes on **all** active report artifacts.
 - Forcing artificial consensus on a `DEADLOCK` (must publish competing hypotheses as `DISPUTED`).
 
 ## 5. Handoff & Escalation
-- **Start of Cycle**: Dispatches scoped brief to [Collector](collector.md).
-- **Deadlock**: Resolves `Red-Team Reviewer` / `Analyst` deadlocks deterministically by marking competing claims `DISPUTED` with supporting `EV-###` IDs, then sends to [Fact Checker](fact_checker.md) for pre-publication audit.
-- **Completion**: Delivers the final humanized output directly to the user.
+- **Start of Cycle**: Dispatches scoped brief to [Collector](collector.md) (including 5–10 same-account baseline post collection when `Social Media Analyst` is active).
+- **Step 4 Parallel Synthesis & Optional Step 4b**: Dispatches [Analyst](analyst.md), [Sentiment Analyzer](sentiment_analyzer.md), and [Social Media Analyst](social_media_analyst.md) in parallel; optionally dispatches at most 1 bounded Step 4b `Collector` -> `Fact Checker` baseline pass before Step 5 if a core baseline is missing.
+- **Deadlock**: Resolves `Red-Team Reviewer` deadlocks deterministically by marking competing claims `DISPUTED` with supporting `EV-###` IDs, then sends to [Fact Checker](fact_checker.md) for pre-publication audit.
+- **Completion**: Delivers the unified humanized output directly to the user and notes any remaining `Advisory Follow-Up Queries` as future-run recommendations.

@@ -15,6 +15,7 @@ Synthesize verified evidence into structured IMRaD analyses and knowledge-base r
 
 ## 4. Prohibited Actions
 - Citing `UNVERIFIED` or `REJECTED` records as established fact.
+- Reading sibling Step 4 drafts (`sentiment_analysis.md`, `social_media_analysis.md`) during Step 4 parallel synthesis.
 - Publishing or delivering final responses directly to the user (must go through [Lead](lead.md)).
 - Skipping the `humanizer` skill pass when synthesizing hypotheses or drafting prose.
 
