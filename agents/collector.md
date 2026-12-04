@@ -19,4 +19,4 @@ Gather primary records, Indonesian/international news, NGO/think-tank reports, p
 
 ## 5. Handoff & Escalation
 - **Normal Completion**: Hands off `UNVERIFIED` entries in `evidence_log.md` to [Fact Checker](fact_checker.md).
-- **Access Block / Gap**: Escalates missing primary sources or paywalled/unavailable records to [Lead](lead.md).
+- **Access Block / Gap**: Escalates missing primary sources, paywalled/unavailable records, or **social media login walls** to [Lead](lead.md). Never attempt to bypass a login wall or request credentials; only run an authenticated `browser` collection pass after [Lead](lead.md) confirms the user has an account on that platform and explicitly permits its use.

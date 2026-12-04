@@ -53,6 +53,20 @@ A **5–7 agent single-instance run (`Standard Research`) is the default**. `Lea
    - Resolves any `DEADLOCK` deterministically as `DISPUTED` with supporting `EV-###` IDs.
    - Performs constructive cross-role synthesis across all audited artifacts, marks them `PUBLISHED` (`approved_by: lead`), delivers the unified humanized response to the user, and records any remaining `Advisory Follow-Up Queries` as future-run recommendations.
 
+### Follow-Up / Incremental Addition Mode (Second-Turn Research)
+When adding a new analytical angle (e.g., activating `Sentiment Analyzer` / `Social Media Analyst`) or investigating follow-up leads on an **already-published** `knowledge_base/<topic>/`, `Lead` runs an incremental delta cycle instead of a full greenfield run:
+- **Reuse & Append**: Keep existing `evidence_log.md` (`EV-001`..`EV-N`) and `research_report.md` intact; append newly collected items starting at `EV-(N+1)` and generate/update only the newly activated briefs (`sentiment_analysis.md`, `social_media_analysis.md`) plus targeted delta additions to `research_report.md` when warranted.
+- **Mandatory Fact-Check Gate on Rediscoveries**: If follow-up collection uncovers **any new factual claim, source, or event**, it **must** be logged as `UNVERIFIED` by `Collector` and pass Gate 1 (`Fact Checker`) before it can be cited in `sentiment_analysis.md`, `social_media_analysis.md`, or merged into `research_report.md`.
+- **Lean Delta Execution**: Run `Collector` (delta + baselines) -> `Fact Checker` (Gate 1 on new `EV-###` only) -> `Sentiment Analyzer` & `Social Media Analyst` (parallel Step 4; skip re-running `Analyst` unless new verified findings materially alter IMRaD conclusions) -> `Red-Team Reviewer` (max 1 cycle across new/updated artifacts) -> `Fact Checker` (Gate 2 audit on new/updated artifacts) -> `Lead` (merge & deliver).
+
+### Login-Wall Fallback Protocol (Social Media Access)
+When `Collector` (or Step 4b follow-up) hits a **platform login wall** (e.g., Instagram Reels/metrics, X thread replies/likes) that blocks required posts, metrics, or same-account baselines:
+1. **Escalate to `Lead` & Ask User First**: `Collector` escalates the block to `Lead`. `Lead` **must ask the user first**:
+   - Whether the user **has an account** on that specific social media platform, and
+   - Whether the user **explicitly allows that account to be used** for the research session (via a visible `/browser` login flow—never ask for raw passwords in chat).
+2. **If Approved**: Once the user confirms permission and signs in via the browser pane, `Collector` (using the `browser` subagent) captures the previously gated posts, raw metrics, and baselines, logging them as `UNVERIFIED` with `Visibility Check Method: Authenticated Browser Session (user-authorized)` before passing Gate 1 (`Fact Checker`).
+3. **If Unavailable or Declined**: Do **not** attempt to bypass or circumvent the login wall. Stop authenticated collection for that platform, mark missing baselines `Baseline Unavailable`, and enforce the `LOW`-confidence / `Unattributed Exposure/Engagement Anomaly` cap in `social_media_analysis.md`.
+
 ---
 
 ## 3. Fact-Checking Standard & Epistemic Rules
